@@ -9,11 +9,14 @@ import java.util.*;
  */
 public class Simulator
 {
+
+
+
     // Constants representing configuration information for the simulation.
     // The default width for the grid.
-    private static final int DEFAULT_WIDTH = 220;
+    private static final int DEFAULT_WIDTH = 150;
     // The default depth of the grid.
-    private static final int DEFAULT_DEPTH = 200;
+    private static final int DEFAULT_DEPTH = 100;
     // The probability that a jaguar will be created in any given grid position.
     private static final double JAGUAR_CREATION_PROBABILITY = 0.018;
     // The probability that a crocodile will be created in any given position.
@@ -183,4 +186,13 @@ public class Simulator
             // ignore
         }
     }
+
+
+    public static void main(String[] args) {
+        Simulator simulator = new Simulator();
+        simulator.runLongSimulation();
+    }
+
 }
+
+

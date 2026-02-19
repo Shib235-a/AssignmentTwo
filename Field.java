@@ -41,7 +41,6 @@ public class Field
     {
         assert location != null;
         Object other = field.get(location);
-        System.out.println(other);
         if(other != null) {
             animals.remove(other);
         }
