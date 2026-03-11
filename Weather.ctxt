@@ -1,0 +1,13 @@
+#BlueJ class context
+comment0.target=Weather
+comment0.text=\n\ Write\ a\ description\ of\ class\ Weather\ here.\n\n\ @author\ (your\ name)\n\ @version\ (a\ version\ number\ or\ a\ date)\n
+comment1.params=
+comment1.target=Weather()
+comment1.text=\n\ Add\ the\ possible\ weather\ types\ to\ the\ list.\n\ Select\ \ a\ weather\ randomly.\n
+comment2.params=
+comment2.target=java.lang.String\ getWeather()
+comment2.text=\n\ @return\ the\ current\ weather\n
+comment3.params=
+comment3.target=void\ changeWeather()
+comment3.text=\n\ Shuffle\ weather\n
+numComments=4

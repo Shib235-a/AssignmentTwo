@@ -1,0 +1,27 @@
+#BlueJ class context
+comment0.target=Plant
+comment0.text=\n\ Write\ a\ description\ of\ class\ Grass\ here.\n\n\ @author\ (your\ name)\n\ @version\ (a\ version\ number\ or\ a\ date)\n
+comment1.params=location
+comment1.target=Plant(Location)
+comment1.text=\n\ Create\ a\ Plant.\n\ Plants\ are\ created\ with\ age\ \=\ 0.\n\ \n\ @param\ location\ The\ location\ within\ the\ field.\n
+comment2.params=field\ nextFieldState\ weather
+comment2.target=void\ act(Field,\ Field,\ java.lang.String)
+comment2.text=\n\ The\ plant\ stays\ in\ place.\ \n\ Increment\ the\ age\ of\ the\ plant.\ \n\ If\ the\ plant\ is\ too\ old\ or\ has\ been\ eaten,\ do\ not\ copy\ it\ to\ the\ new\ field\ state.\n\ The\ plant\ can\ grow\ and\ spread\ seeds\ to\ other\ cells.\n\ @param\ The\ current\ field.\n\ @param\ The\ next\ field\ state.\n
+comment3.params=
+comment3.target=java.lang.String\ toString()
+comment4.params=
+comment4.target=void\ setEaten()
+comment4.text=\n\ Set\ eaten\ signal\ to\ true.\n
+comment5.params=
+comment5.target=int\ getAge()
+comment5.text=\n\ @return\ the\ age\ of\ the\ plant.\n
+comment6.params=
+comment6.target=void\ incrementAge()
+comment6.text=\n\ Increase\ the\ age\ of\ the\ plant\ by\ 1.\n
+comment7.params=
+comment7.target=boolean\ tooOld()
+comment7.text=\n\ @return\ true\ if\ the\ plant's\ age\ exceeds\ the\ maximum\ age\ and\ false\ otherwise.\n
+comment8.params=
+comment8.target=boolean\ isEaten()
+comment8.text=\n\ Returns\ true\ if\ the\ plant\ has\ been\ eaten.\n\ @returns\ eaten\n
+numComments=9

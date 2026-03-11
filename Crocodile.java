@@ -11,34 +11,36 @@ import java.util.Random;
  */
 public class Crocodile extends Animal
 {
-    // Characteristics shared by all Crocodilees (class variables).
+    // Characteristics shared by all Crocodiles (class variables).
     // The age at which a Crocodile can start to breed.
     private static final int BREEDING_AGE = 8;
     // The age to which a Crocodile can live.
-    private static final int MAX_AGE = 300;
+    private static final int MAX_AGE = 350;
     // The likelihood of a Crocodile breeding.
-    private static final double BREEDING_PROBABILITY = 0.08;
+    private static final double BREEDING_PROBABILITY = 0.13;
     // The maximum number of births.
     private static final int MAX_LITTER_SIZE = 3;
     // The food value of a single deer.
     private static final int DEER_FOOD_VALUE = 18;
     // The food value of a single monkey.
-    private static final int MONKEY_FOOD_VALUE = 20;
+    private static final int MONKEY_FOOD_VALUE = 22;
     // The food value of a single snake.
-    private static final int SNAKE_FOOD_VALUE = 22;
+    private static final int SNAKE_FOOD_VALUE = 30;
     // A shared random number generator to control breeding.
     private static final Random rand = Randomizer.getRandom();
-    //
+    // An indicator of whether the crocodile is able to move at night or not.
     private static final boolean nocturnal = false;
+    // The probability of spreading infection to a given adjacent animal.
+    private static final double SPREAD_PROBABILITY = 0.02;
+    // The amount of time that a crocodile can be infected for before death.
+    private static final int DISEASE_TIME = 90;
     
     // Individual characteristics (instance fields).
 
     // The Crocodile's age.
     private int age;
-    // The Crocodile's food level, which is increased by eating rabbits.
+    // The Crocodile's food level, which is increased by eating monkeys, deer and snakes.
     private int foodLevel;
-    // 
-    private String sex;
 
     /**
      * Create a Crocodile. A Crocodile can be created as a new born (age zero
@@ -56,13 +58,12 @@ public class Crocodile extends Animal
         else {
             age = 0;
         }
-        sex = rand.nextBoolean() ? "Male" : "Female";
         foodLevel = rand.nextInt(DEER_FOOD_VALUE);
     }
     
     /**
      * This is what the Crocodile does most of the time: it hunts for
-     * rabbits. In the process, it might breed, die of hunger,
+     * rabbits. In the process, it might breed, die of hunger, die from infection
      * or die of old age.
      * @param currentField The field currently occupied.
      * @param nextFieldState The updated field.
@@ -73,10 +74,11 @@ public class Crocodile extends Animal
         if (!(isNight && !nocturnal)){
             incrementAge();
             incrementHunger();
+            incrementDisease(currentField);
             if(isAlive()) {
                 List<Location> freeLocations =
                         nextFieldState.getFreeAdjacentLocations(getLocation());
-                List<Location> adjLocations = nextFieldState.getAdjacentLocations(getLocation());
+                List<Location> adjLocations = currentField.getAdjacentLocations(getLocation());
                 if(! freeLocations.isEmpty()) {
                     giveBirth(nextFieldState, freeLocations, adjLocations, currentField);
                 }
@@ -111,6 +113,9 @@ public class Crocodile extends Animal
                 ", alive=" + isAlive() +
                 ", location=" + getLocation() +
                 ", foodLevel=" + foodLevel +
+                ", sex=" + getSex() +
+                ", infected=" + isInfected() +
+                ", infectionTime=" + getInfectionTime() +
                 '}';
     }
 
@@ -137,8 +142,8 @@ public class Crocodile extends Animal
     }
     
     /**
-     * Look for rabbits adjacent to the current location.
-     * Only the first live rabbit is eaten.
+     * Look for prey adjacent to the current location.
+     * Only the first live prey is eaten.
      * @param field The field currently occupied.
      * @return Where food was found, or null if it wasn't.
      */
@@ -149,22 +154,22 @@ public class Crocodile extends Animal
         Location foodLocation = null;
         while(foodLocation == null && it.hasNext()) {
             Location loc = it.next();
-            Animal animal = field.getAnimalAt(loc);
-            if(animal instanceof Deer deer) {
+            Animal object = field.getAnimalAt(loc);
+            if(object instanceof Deer deer) {
                 if(deer.isAlive()) {
                     deer.setDead();
                     foodLevel = DEER_FOOD_VALUE;
                     foodLocation = loc;
                 }
             }
-            else if(animal instanceof Monkey monkey) {
+            else if(object instanceof Monkey monkey) {
                 if(monkey.isAlive()) {
                     monkey.setDead();
                     foodLevel = MONKEY_FOOD_VALUE;
                     foodLocation = loc;
                 }
             }
-            else if(animal instanceof Snake snake) {
+            else if(object instanceof Snake snake) {
                 if(snake.isAlive()) {
                     snake.setDead();
                     foodLevel = SNAKE_FOOD_VALUE;
@@ -212,8 +217,10 @@ public class Crocodile extends Animal
     }
 
     /**
-     * A Deer can breed if it has reached the breeding age.
-     * @return true if the Deer can breed, false otherwise.
+     * A Crocodile can breed if it has reached the breeding age.
+     * There must also be a mate in the adjacent cells for the Crocodile to breed.
+     * Checks adjacent locations for a Crocodile of the opposite sex.
+     * @return true if the Crocodile can breed, false otherwise.
      */
     private boolean canBreed(List<Location> adjLocations, Field currentField)
     {
@@ -221,9 +228,9 @@ public class Crocodile extends Animal
         Iterator<Location> it = adjLocations.iterator();
         while (!mateFound && it.hasNext()){
             Location loc = it.next();
-            Animal animal = currentField.getAnimalAt(loc);
-            if (animal instanceof Crocodile crocodile){
-                if (!sex.equals(crocodile.getSex())){
+            Animal obj = currentField.getAnimalAt(loc);
+            if (obj instanceof Crocodile crocodile){
+                if (!getSex().equals(crocodile.getSex())){
                     mateFound = true;
                 }
             }
@@ -232,7 +239,41 @@ public class Crocodile extends Animal
     }
     
     
-    private String getSex(){
-        return sex;
+    /**
+     * If not infected return.
+     * Increment the time infected.
+     * Spread the infection to neighbouring animals.
+     * If the time infected exceeds the limit, the crocodile dies.
+     * @param The current field.
+     */
+    private void incrementDisease(Field field){
+        if (!isInfected()) return;
+        
+        incrementInfectionTime();
+        spreadInfection(field);
+        
+        if (getInfectionTime() > DISEASE_TIME) {
+            setDead();
+        }
+        
+    }
+    
+    /**
+     * Loop through each adjacent location.
+     * If there is an animal in the location that is not infected,
+     * there is a small chance of spreading the infection to that animal.
+     * @param The current field.
+     */
+    private void spreadInfection(Field field)
+    {
+        List<Location> adjLocations = field.getAdjacentLocations(getLocation());
+        
+        for (Location location : adjLocations){
+            Animal other = field.getAnimalAt(location);
+            
+            if (other!= null && !other.isInfected() && rand.nextDouble() < SPREAD_PROBABILITY){
+                other.setInfected();
+            }
+        }
     }
 }

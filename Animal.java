@@ -1,16 +1,25 @@
-
+import java.util.Random;
 /**
  * Common elements of foxes and rabbits.
  *
  * @author David J. Barnes and Michael Kölling
  * @version 7.0
  */
-public abstract class Animal
+public abstract class Animal extends Entity
 {
     // Whether the animal is alive or not.
     private boolean alive;
-    // The animal's position.
-    private Location location;
+    // Whether the animal is infected or not
+    private boolean infected;
+    // The animal's sex
+    private String sex;
+    // The time that the animal has been infected for
+    private int infectionTime;
+    
+    // Chance of an animal being born infected.
+    private static final double INFECTED_PROBABILITY = 0.001;
+    // Random number generator
+    private static final Random rand = Randomizer.getRandom();
 
     /**
      * Constructor for objects of class Animal.
@@ -18,8 +27,12 @@ public abstract class Animal
      */
     public Animal(Location location)
     {
+        super(location);
         this.alive = true;
-        this.location = location;
+        sex = rand.nextBoolean() ? "Male" : "Female";
+        if (rand.nextDouble() < INFECTED_PROBABILITY) {
+            setInfected();
+        }
     }
     
     /**
@@ -44,24 +57,44 @@ public abstract class Animal
     protected void setDead()
     {
         alive = false;
-        location = null;
+        setLocation(null);
     }
     
     /**
-     * Return the animal's location.
-     * @return The animal's location.
+     * Infect the animal.
      */
-    public Location getLocation()
+    protected void setInfected()
     {
-        return location;
+        infected = true;
     }
     
     /**
-     * Set the animal's location.
-     * @param location The new location.
+     * Returns whether the animal is infected or not.
+     * @return true if the animal is infected.
      */
-    protected void setLocation(Location location)
+    protected boolean isInfected()
     {
-        this.location = location;
+        return infected;
+    }
+    
+    /**
+     * @return the sex of the animal.
+     */
+    protected String getSex(){
+        return sex;
+    }
+    
+    /**
+     * @return the time that the animal has been infected for
+     */
+    protected int getInfectionTime(){
+        return infectionTime;
+    }
+    
+    /**
+     * Increment the time infected.
+     */
+    protected void incrementInfectionTime(){
+        infectionTime++;
     }
 }

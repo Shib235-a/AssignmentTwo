@@ -16,8 +16,12 @@ public class Field
     private final int depth, width;
     // Animals mapped by location.
     private final Map<Location, Animal> field = new HashMap<>();
+    // Plants mapped by location
+    private final Map<Location, Plant> plantField = new HashMap<>();
     // The animals.
     private final List<Animal> animals = new ArrayList<>();
+    // The plants.
+    private final List<Plant> plants = new ArrayList<>();
 
     /**
      * Represent a field of the given dimensions.
@@ -57,6 +61,35 @@ public class Field
     {
         return field.get(location);
     }
+    
+    /**
+     * Place an plant at the given location.
+     * If there is already an plant at the location it will
+     * be lost.
+     * @param aPlant The animal to be placed.
+     * @param location Where to place the animal.
+     */
+    public void placePlant(Plant aPlant, Location location)
+    {
+        assert location != null;
+        Object other = plantField.get(location);
+        if(other!=null) {
+            plants.remove(other);
+        }
+        plantField.put(location, aPlant);
+        plants.add(aPlant);
+    }
+    
+    /**
+     * Return the plant at the given location, if any.
+     * @param location Where in the field.
+     * @return The plant at the given location, or null if there is none.
+     */
+    public Plant getPlantAt(Location location)
+    {
+        return plantField.get(location);
+    }
+    
 
     /**
      * Get a shuffled list of the free adjacent locations.
@@ -68,12 +101,37 @@ public class Field
         List<Location> free = new LinkedList<>();
         List<Location> adjacent = getAdjacentLocations(location);
         for(Location next : adjacent) {
-            Animal anAnimal = field.get(next);
-            if(anAnimal == null) {
+            Animal anObject = field.get(next);
+            if(anObject == null) {
                 free.add(next);
             }
-            else if(!anAnimal.isAlive()) {
+            else if(anObject instanceof Animal anAnimal) {
+                if (!anAnimal.isAlive()){
+                    free.add(next);
+                }
+            }
+        }
+        return free;
+    }
+    
+    /**
+     * Get a shuffled list of free adjacent locations in the plant field.
+     * @param location Get locations adjacent to this.
+     * @return A list of free adjacent locations in the plant field.
+     */
+    public List<Location> getFreeAdjacentPlantLocations(Location location)
+    {
+        List<Location> free = new LinkedList<>();
+        List<Location> adjacent = getAdjacentLocations(location);
+        for(Location next : adjacent) {
+            Plant anObject = plantField.get(next);
+            if(anObject == null) {
                 free.add(next);
+            }
+            else if(anObject instanceof Plant aPlant) {
+                if (aPlant.tooOld()){
+                    free.add(next);
+                }
             }
         }
         return free;
@@ -114,43 +172,47 @@ public class Field
     }
 
     /**
-     * Print out the number of foxes and rabbits in the field.
+     * Print out the number of animals and plants in the field.
      */
     public void fieldStats()
     {
-        int numJaguars = 0, numCrocodiles = 0, numDeer = 0, numSnakes = 0, numMonkeys = 0;
-        for(Animal anAnimal : field.values()) {
-            if(anAnimal instanceof Jaguar jaguar) {
+        int numJaguars = 0, numCrocodiles = 0, numDeer = 0, numSnakes = 0, numMonkeys = 0, numPlants = 0;
+        for(Animal anObject : field.values()) {
+            if(anObject instanceof Jaguar jaguar) {
                 if(jaguar.isAlive()) {
                     numJaguars++;
                 }
             }
-            else if(anAnimal instanceof Crocodile crocodile) {
+            else if(anObject instanceof Crocodile crocodile) {
                 if(crocodile.isAlive()) {
                     numCrocodiles++;
                 }
             }
-            else if(anAnimal instanceof Deer deer) {
+            else if(anObject instanceof Deer deer) {
                 if(deer.isAlive()) {
                     numDeer++;
                 }
             }
-            else if(anAnimal instanceof Snake snake) {
+            else if(anObject instanceof Snake snake) {
                 if(snake.isAlive()) {
                     numSnakes++;
                 }
             }
-            else if(anAnimal instanceof Monkey monkey) {
+            else if(anObject instanceof Monkey monkey) {
                 if(monkey.isAlive()) {
                     numMonkeys++;
                 }
             }
         }
+        for (Plant aPlant: plantField.values()) {
+            if (!aPlant.isEaten()) numPlants++;
+        }
         System.out.println("Jaguars: " + numJaguars +
                            " Crocodiles: " + numCrocodiles + 
                            " Snakes: " + numSnakes + 
                            " Deer: " + numDeer + 
-                           " Monkeys: " + numMonkeys);
+                           " Monkeys: " + numMonkeys +
+                           " Plants: " + numPlants);
     }
 
     /**
@@ -162,8 +224,8 @@ public class Field
     }
 
     /**
-     * Return whether there is at least one rabbit and one fox in the field.
-     * @return true if there is at least one rabbit and one fox in the field.
+     * Return whether there is at least one prey and one predator in the field.
+     * @return true if there is at least one prey and one predator in the field.
      */
     public boolean isViable()
     {
@@ -174,28 +236,28 @@ public class Field
         boolean monkeyFound = false;
         Iterator<Animal> it = animals.iterator();
         while(it.hasNext() && ! (jaguarFound && crocodileFound && snakeFound && deerFound && monkeyFound)) {
-            Animal anAnimal = it.next();
-            if(anAnimal instanceof Jaguar jaguar) {
+            Animal anObject = it.next();
+            if(anObject instanceof Jaguar jaguar) {
                 if(jaguar.isAlive()) {
                     jaguarFound = true;
                 }
             }
-            else if(anAnimal instanceof Crocodile crocodile) {
+            else if(anObject instanceof Crocodile crocodile) {
                 if(crocodile.isAlive()) {
                     crocodileFound = true;
                 }
             }
-            else if(anAnimal instanceof Deer deer) {
+            else if(anObject instanceof Deer deer) {
                 if(deer.isAlive()) {
                     deerFound = true;
                 }
             }
-            else if(anAnimal instanceof Snake snake) {
+            else if(anObject instanceof Snake snake) {
                 if(snake.isAlive()) {
                     snakeFound = true;
                 }
             }
-            else if(anAnimal instanceof Monkey monkey) {
+            else if(anObject instanceof Monkey monkey) {
                 if(monkey.isAlive()) {
                     monkeyFound = true;
                 }
@@ -210,6 +272,14 @@ public class Field
     public List<Animal> getAnimals()
     {
         return animals;
+    }
+    
+    /**
+     * @return the list of plants.
+     */
+    public List<Plant> getPlants()
+    {
+        return plants;
     }
 
     /**
@@ -229,4 +299,5 @@ public class Field
     {
         return width;
     }
+    
 }

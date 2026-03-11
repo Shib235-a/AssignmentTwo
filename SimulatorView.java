@@ -43,9 +43,10 @@ public class SimulatorView extends JFrame
         colors = new LinkedHashMap<>();
         setColor(Deer.class, Color.orange);
         setColor(Jaguar.class, Color.blue);
-        setColor(Crocodile.class, Color.green);
+        setColor(Crocodile.class, Color.magenta);
         setColor(Monkey.class, Color.yellow);
         setColor(Snake.class, Color.red);
+        setColor(Plant.class, Color.green);
         
 
         setTitle("Jungle Simulation");
@@ -69,17 +70,17 @@ public class SimulatorView extends JFrame
      * @param animalClass The animal's Class object.
      * @param color The color to be used for the given class.
      */
-    public void setColor(Class<?> animalClass, Color color)
+    public void setColor(Class<?> objClass, Color color)
     {
-        colors.put(animalClass, color);
+        colors.put(objClass, color);
     }
 
     /**
      * @return The color to be used for a given class of animal.
      */
-    private Color getColor(Class<?> animalClass)
+    private Color getColor(Class<?> objClass)
     {
-        Color col = colors.get(animalClass);
+        Color col = colors.get(objClass);
         if(col == null) {
             // no color defined for this class
             return UNKNOWN_COLOR;
@@ -107,10 +108,17 @@ public class SimulatorView extends JFrame
 
         for(int row = 0; row < field.getDepth(); row++) {
             for(int col = 0; col < field.getWidth(); col++) {
-                Object animal = field.getAnimalAt(new Location(row, col));
-                if(animal != null) {
-                    stats.incrementCount(animal.getClass());
-                    fieldView.drawMark(col, row, getColor(animal.getClass()));
+                Location loc = new Location(row, col);
+                Animal obj = field.getAnimalAt(loc);
+                Plant plant = field.getPlantAt(loc);
+                if(obj != null) {
+                    stats.incrementCount(obj.getClass());
+                    fieldView.drawMark(col, row, getColor(obj.getClass()));
+                    if (plant != null) stats.incrementCount(plant.getClass());;
+                }
+                else if (plant != null) {
+                    stats.incrementCount(plant.getClass());
+                    fieldView.drawMark(col, row, getColor(plant.getClass()));
                 }
                 else {
                     fieldView.drawMark(col, row, EMPTY_COLOR);

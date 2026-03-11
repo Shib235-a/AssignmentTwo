@@ -10,13 +10,13 @@ import java.util.Random;
  */
 public class Jaguar extends Animal
 {
-    // Characteristics shared by all Jaguares (class variables).
+    // Characteristics shared by all Jaguars (class variables).
     // The age at which a Jaguar can start to breed.
     private static final int BREEDING_AGE = 8;
     // The age to which a Jaguar can live.
-    private static final int MAX_AGE = 300;
+    private static final int MAX_AGE = 350;
     // The likelihood of a Jaguar breeding.
-    private static final double BREEDING_PROBABILITY = 0.08;
+    private static final double BREEDING_PROBABILITY = 0.12;
     // The maximum number of births.
     private static final int MAX_LITTER_SIZE = 3;
     // The food value of a single deer.
@@ -25,17 +25,19 @@ public class Jaguar extends Animal
     private static final int MONKEY_FOOD_VALUE = 22;
     // A shared random number generator to control breeding.
     private static final Random rand = Randomizer.getRandom();
-    //
-    private static final boolean nocturnal = true;
+    // An indicator of whether the jaguar is able to move at night or not.
+    private static final boolean nocturnal = false;
+    // The probability of spreading infection to a given adjacent animal.
+    private static final double SPREAD_PROBABILITY = 0.02;
+    // The amount of time that a jaguar can be infected for before death.
+    private static final int DISEASE_TIME = 90;
     
     // Individual characteristics (instance fields).
 
     // The Jaguar's age.
     private int age;
-    // The Jaguar's food level, which is increased by eating rabbits.
+    // The Jaguar's food level, which is increased by eating monkey and deer.
     private int foodLevel;
-    // 
-    private String sex;
 
     /**
      * Create a Jaguar. A Jaguar can be created as a new born (age zero
@@ -53,13 +55,12 @@ public class Jaguar extends Animal
         else {
             age = 0;
         }
-        sex = rand.nextBoolean() ? "Male" : "Female";
         foodLevel = rand.nextInt(DEER_FOOD_VALUE);
     }
     
     /**
      * This is what the Jaguar does most of the time: it hunts for
-     * rabbits. In the process, it might breed, die of hunger,
+     * rabbits. In the process, it might breed, die of hunger, die from disease
      * or die of old age.
      * @param currentField The field currently occupied.
      * @param nextFieldState The updated field.
@@ -70,10 +71,11 @@ public class Jaguar extends Animal
         if (!(isNight && !nocturnal)){
             incrementAge();
             incrementHunger();
+            incrementDisease(currentField);
             if(isAlive()) {
                 List<Location> freeLocations =
                         nextFieldState.getFreeAdjacentLocations(getLocation());
-                List<Location> adjLocations = nextFieldState.getAdjacentLocations(getLocation());
+                List<Location> adjLocations = currentField.getAdjacentLocations(getLocation());
                 if(! freeLocations.isEmpty()) {
                     giveBirth(nextFieldState, freeLocations, adjLocations, currentField);
                 }
@@ -108,6 +110,9 @@ public class Jaguar extends Animal
                 ", alive=" + isAlive() +
                 ", location=" + getLocation() +
                 ", foodLevel=" + foodLevel +
+                ", sex=" + getSex() +
+                ", infected=" + isInfected() +
+                ", infectionTime=" + getInfectionTime() +
                 '}';
     }
 
@@ -134,8 +139,8 @@ public class Jaguar extends Animal
     }
     
     /**
-     * Look for rabbits adjacent to the current location.
-     * Only the first live rabbit is eaten.
+     * Look for Deer and Monkeys adjacent to the current location.
+     * Only the first live Deer/Monkey is eaten.
      * @param field The field currently occupied.
      * @return Where food was found, or null if it wasn't.
      */
@@ -146,15 +151,15 @@ public class Jaguar extends Animal
         Location foodLocation = null;
         while(foodLocation == null && it.hasNext()) {
             Location loc = it.next();
-            Animal animal = field.getAnimalAt(loc);
-            if(animal instanceof Deer deer) {
+            Animal obj = field.getAnimalAt(loc);
+            if(obj instanceof Deer deer) {
                 if(deer.isAlive()) {
                     deer.setDead();
                     foodLevel = DEER_FOOD_VALUE;
                     foodLocation = loc;
                 }
             }
-            else if(animal instanceof Monkey monkey) {
+            else if(obj instanceof Monkey monkey) {
                 if(monkey.isAlive()) {
                     monkey.setDead();
                     foodLevel = MONKEY_FOOD_VALUE;
@@ -202,8 +207,10 @@ public class Jaguar extends Animal
     }
 
     /**
-     * A Deer can breed if it has reached the breeding age.
-     * @return true if the Deer can breed, false otherwise.
+     * A Jaguar can breed if it has reached the breeding age.
+     * There must also be a mate in the adjacent cells for the jaguar to breed.
+     * Checks adjacent locations for a jaguar of the opposite sex.
+     * @return true if the jaguar can breed, false otherwise.
      */
     private boolean canBreed(List<Location> adjLocations, Field currentField)
     {
@@ -211,9 +218,9 @@ public class Jaguar extends Animal
         Iterator<Location> it = adjLocations.iterator();
         while (!mateFound && it.hasNext()){
             Location loc = it.next();
-            Animal animal = currentField.getAnimalAt(loc);
-            if (animal instanceof Jaguar jaguar){
-                if (!sex.equals(jaguar.getSex())){
+            Animal obj = currentField.getAnimalAt(loc);
+            if (obj instanceof Jaguar jaguar){
+                if (!getSex().equals(jaguar.getSex())){
                     mateFound = true;
                 }
             }
@@ -221,8 +228,42 @@ public class Jaguar extends Animal
         return age >= BREEDING_AGE && mateFound;
     }
     
+
+    /**
+     * If not infected return.
+     * Increment the time infected.
+     * Spread the infection to neighbouring animals.
+     * If the time infected exceeds the limit, the jaguar dies.
+     * @param The current field.
+     */
+    private void incrementDisease(Field field){
+        if (!isInfected()) return;
+        
+        incrementInfectionTime();
+        spreadInfection(field);
+        
+        if (getInfectionTime() > DISEASE_TIME) {
+            setDead();
+        }
+        
+    }
     
-    private String getSex(){
-        return sex;
+    /**
+     * Loop through each adjacent location.
+     * If there is an animal in the location that is not infected,
+     * there is a small chance of spreading the infection to that animal.
+     * @param the current field.
+     */
+    private void spreadInfection(Field field)
+    {
+        List<Location> adjLocations = field.getAdjacentLocations(getLocation());
+        
+        for (Location location : adjLocations){
+            Animal other = field.getAnimalAt(location);
+            
+            if (other!= null && !other.isInfected() && rand.nextDouble() < SPREAD_PROBABILITY){
+                other.setInfected();
+            }
+        }
     }
 }

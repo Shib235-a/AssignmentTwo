@@ -18,15 +18,18 @@ public class Simulator
     // The default depth of the grid.
     private static final int DEFAULT_DEPTH = 100;
     // The probability that a jaguar will be created in any given grid position.
-    private static final double JAGUAR_CREATION_PROBABILITY = 0.018;
+    private static final double JAGUAR_CREATION_PROBABILITY = 0.014;
     // The probability that a crocodile will be created in any given position.
-    private static final double CROCODILE_CREATION_PROBABILITY = 0.018;
+    private static final double CROCODILE_CREATION_PROBABILITY = 0.014;
     // The probability that a snake will be created in any given position.
     private static final double SNAKE_CREATION_PROBABILITY = 0.07;    
     // The probability that a deer will be created in any given position.
-    private static final double DEER_CREATION_PROBABILITY = 0.30;    
+    private static final double DEER_CREATION_PROBABILITY = 0.35  ;    
     // The probability that a monkey will be created in any given position.
-    private static final double MONKEY_CREATION_PROBABILITY = 0.30;    
+    private static final double MONKEY_CREATION_PROBABILITY = 0.35;    
+    // The probability that a plant will be created in a given position.
+    private static final double PLANT_CREATION_PROBABILITY = 0.4;
+
     
 
     // The current state of the field.
@@ -35,8 +38,10 @@ public class Simulator
     private int step;
     // A graphical view of the simulation.
     private final SimulatorView view;
-    // clock
+    // A clock keeping track of the time.
     private final Clock clock;
+    // The current weather
+    private final Weather weather;
 
     /**
      * Construct a simulation field with default size.
@@ -63,6 +68,7 @@ public class Simulator
         field = new Field(depth, width);
         view = new SimulatorView(depth, width);
         clock = new Clock();
+        weather = new Weather();
 
         reset();
     }
@@ -92,7 +98,7 @@ public class Simulator
     
     /**
      * Run the simulation from its current state for a single step.
-     * Iterate over the whole field updating the state of each fox and rabbit.
+     * Iterate over the whole field updating the state of each animal and plant.
      */
     public void simulateOneStep()
     {
@@ -101,7 +107,17 @@ public class Simulator
         // the next step.
         Field nextFieldState = new Field(field.getDepth(), field.getWidth());
         boolean isNight = clock.isNight(step);
-
+        
+        String newWeather = weather.getWeather();
+        if (step % 100 == 0){
+            weather.changeWeather();
+            newWeather = weather.getWeather();
+        }
+        
+        List<Plant> plants = field.getPlants();
+        for (Plant aPlant : plants) {
+            aPlant.act(field, nextFieldState, newWeather);
+        }
         
         List<Animal> animals = field.getAnimals();
         for (Animal anAnimal : animals) {
@@ -126,7 +142,7 @@ public class Simulator
     }
     
     /**
-     * Randomly populate the field with foxes and rabbits.
+     * Randomly populate the field with all the animals and plants
      */
     private void populate()
     {
@@ -159,7 +175,11 @@ public class Simulator
                     Monkey monkey = new Monkey(true, location);
                     field.placeAnimal(monkey, location);
                 }
-                // else leave the location empty.
+                if(rand.nextDouble() <= PLANT_CREATION_PROBABILITY) {
+                    Location location = new Location(row, col);
+                    Plant plant = new Plant(location);
+                    field.placePlant(plant, location);
+                }
             }
         }
     }
@@ -187,7 +207,9 @@ public class Simulator
         }
     }
 
-
+    /**
+     * Running the simulation outside of BlueJ.
+     */
     public static void main(String[] args) {
         Simulator simulator = new Simulator();
         simulator.runLongSimulation();
